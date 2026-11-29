@@ -27,6 +27,9 @@ build:
   rust:
     features: all
     targets: []
+    # Baseline CPU until main.rs carries scalo::require_cpu_floor!().
+    cpu_floor:
+      enabled: false
     optimize:
       # A short-lived CLI that declares no jemalloc feature, so it builds on the system allocator.
       allocator: system
