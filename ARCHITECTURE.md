@@ -43,42 +43,101 @@ The binary is a thin shell over a library crate: `src/main.rs` calls
 from downstream Rust consumers.
 
 ```mermaid
-flowchart TB
-    user(["User / CI"])
-    scripts[(Bash scripts)]
-    custom[(Custom rules YAML)]
-
-    subgraph binary["macbash binary"]
-        main["main.rs<br/>process entry"]
-        cli["cli.rs<br/>parse, validate, dispatch"]
-    end
-
-    subgraph lib["macbash library"]
-        loader["rules::loader<br/>parse + validate YAML"]
-        scanner["scanner.rs<br/>compile regex, match lines"]
-        fixer["fixer.rs<br/>apply fixes, guard syntax"]
-        output["output.rs<br/>text + JSON formatters"]
-    end
-
-    builtin[(Built-in rule corpus<br/>embedded at compile time)]
-
-    user --> main
-    main --> cli
-    scripts --> scanner
-    custom --> loader
-    builtin --> loader
-    cli --> loader
-    loader --> scanner
-    cli --> scanner
-    scanner --> fixer
-    scanner --> output
-    fixer --> output
-
-    classDef actor fill:#56B4E9,stroke:#0072B2,color:#000
-    classDef store fill:#F0E442,stroke:#E69F00,color:#000
-    class user actor
-    class scripts,custom,builtin store
+---
+config:
+  theme: base
+  look: neo
+  fontFamily: Inter, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif
+  flowchart:
+    curve: linear
+    nodeSpacing: 40
+    rankSpacing: 64
+    padding: 18
+    wrappingWidth: 280
+    htmlLabels: true
+  elk:
+    preset: modelOrder
+  themeVariables:
+    fontSize: 15px
+    lineColor: "#64748B"
+    primaryTextColor: "#0F172A"
+    nodeBorder: "#334155"
+    clusterBorder: "#0072B2"
+    edgeLabelBackground: "#FFFFFF"
+  themeCSS: >-
+    p{margin:0}
+    .node[data-look] rect,.node[data-look] path,.node[data-look] polygon,.node[data-look] .outer-path{filter:drop-shadow(0 1px 2px rgba(15,23,42,.10)) drop-shadow(0 6px 14px rgba(15,23,42,.10))}
+    .node rect{rx:10px;ry:10px}
+    .cluster rect{rx:16px;ry:16px}
+    .node .label div{min-width:150px}
+    .node.decision .label div{min-width:0}
+    .cluster[data-look] rect{filter:none}
+    .nodeLabel{line-height:1.35}
+    .nodeLabel b{font-weight:600;font-size:15px;letter-spacing:-0.01em}
+    .nodeLabel span{font-size:12.5px;font-weight:400;color:#334155}
+    .cluster-label span.nodeLabel{display:inline-block;background:#FFFFFF;color:#0B2A3F;border:1.5px solid #0072B2;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+    .flowchart-link{stroke-width:1.75px}
+    .labelBkg{background:transparent!important}
+    span.edgeLabel{display:inline-block;background:#FFFFFF!important;color:#1E293B;border:1px solid #94A3B8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}
+    span.edgeLabel p{background:transparent!important}
+    .label-icon{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+    .icon-shape path[stroke-width="0"][fill="none"]{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:12px;stroke-linejoin:round}
+    .icon-shape p{background:transparent!important;color:#0F172A}
+    .ingest .label-icon{color:#0E8A7D}
+    .xform .label-icon{color:#7B4FB0}
+    .load .label-icon{color:#0072B2}
+    .bus .label-icon{color:#A8517F}
+    .store .label-icon{color:#00785A}
+    .ui .label-icon{color:#D9480F}
+    .ext .label-icon{color:#64748B}
+---
+flowchart LR
+  accTitle: L3 Components -- macbash
+  accDescr: The binary parses and validates arguments, then calls the library. The rules loader merges the built-in corpus with optional custom YAML. The scanner matches script lines, and the fixer and output formatters turn its findings into rewrites or reports.
+  user(["<b>User / CI</b>"])
+  scripts[("<b>Bash scripts</b>")]
+  custom[("<b>Custom rules YAML</b>")]
+  builtin[("<b>Built-in rule corpus</b><br/><span>embedded at compile time</span>")]
+  subgraph binary["macbash binary"]
+    main("<b>main.rs</b><br/><span>process entry</span>")
+    cli("<b>cli.rs</b><br/><span>parse, validate, dispatch</span>")
+  end
+  subgraph lib["macbash library"]
+    loader("<b>rules::loader</b><br/><span>parse + validate YAML</span>")
+    scanner("<b>scanner.rs</b><br/><span>compile regex, match lines</span>")
+    fixer("<b>fixer.rs</b><br/><span>apply fixes, guard syntax</span>")
+    output("<b>output.rs</b><br/><span>text + JSON formatters</span>")
+  end
+  user --> main
+  main --> cli
+  scripts --> scanner
+  custom --> loader
+  builtin --> loader
+  cli --> loader
+  loader --> scanner
+  cli --> scanner
+  scanner --> fixer
+  scanner --> output
+  fixer --> output
+  class scripts,custom,builtin store
+  class user ext
+  class main,cli,loader,scanner,fixer,output part
+  classDef ingest fill:#FFFFFF,stroke:#0E8A7D,stroke-width:3px,color:#0F172A
+  classDef xform fill:#FFFFFF,stroke:#7B4FB0,stroke-width:3px,color:#0F172A
+  classDef load fill:#FFFFFF,stroke:#0072B2,stroke-width:3px,color:#0F172A
+  classDef bus fill:#FFFFFF,stroke:#A8517F,stroke-width:3px,color:#0F172A
+  classDef store fill:#FFFFFF,stroke:#00785A,stroke-width:3px,color:#0F172A
+  classDef ui fill:#FFFFFF,stroke:#D9480F,stroke-width:3px,color:#0F172A
+  classDef ext fill:#F4F6F8,stroke:#94A3B8,stroke-width:1.5px,stroke-dasharray:5 4,color:#0F172A
+  classDef decision fill:#FFFFFF,stroke:#9A6700,stroke-width:3px,color:#0F172A
+  classDef error fill:#FFFFFF,stroke:#C2410C,stroke-width:3px,color:#0F172A
+  classDef control fill:#FFFFFF,stroke:#334155,stroke-width:3px,color:#0F172A
+  classDef part fill:#FFFFFF,stroke:#94A3B8,stroke-width:1.5px,color:#0F172A
+  style binary fill:none,stroke:#0072B2,stroke-width:1.5px,stroke-dasharray:6 4
+  style lib fill:none,stroke:#0072B2,stroke-width:1.5px,stroke-dasharray:6 4
 ```
+
+*Figure 1. L3 Components -- macbash.* Up: top of macbash.
 
 `build.rs` is outside that graph. It shells out to `git rev-parse HEAD` and
 stamps a build timestamp, both exposed as env vars that `--version` prints.
@@ -90,19 +149,98 @@ Every invocation runs the same first three stages; only the tail differs
 between check mode and fix mode.
 
 ```mermaid
-flowchart LR
-    A["load rules<br/>builtin + optional custom"] --> B["compile regexes<br/>one Regex per pattern"]
-    B --> C["scan lines<br/>per file"]
-    C --> D["filter by severity"]
-    D --> E{"-w or -o?"}
-    E -->|no| F["format<br/>text or JSON"]
-    E -->|yes| G["apply fixes"]
-    G --> H["validate bash syntax"]
-    H --> I["write output"]
-
-    classDef gate fill:#E69F00,stroke:#D55E00,color:#000
-    class E gate
+---
+config:
+  theme: base
+  look: neo
+  fontFamily: Inter, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif
+  flowchart:
+    curve: linear
+    nodeSpacing: 40
+    rankSpacing: 64
+    padding: 18
+    wrappingWidth: 280
+    htmlLabels: true
+  elk:
+    preset: modelOrder
+  themeVariables:
+    fontSize: 15px
+    lineColor: "#64748B"
+    primaryTextColor: "#0F172A"
+    nodeBorder: "#334155"
+    clusterBorder: "#0072B2"
+    edgeLabelBackground: "#FFFFFF"
+  themeCSS: >-
+    p{margin:0}
+    .node[data-look] rect,.node[data-look] path,.node[data-look] polygon,.node[data-look] .outer-path{filter:drop-shadow(0 1px 2px rgba(15,23,42,.10)) drop-shadow(0 6px 14px rgba(15,23,42,.10))}
+    .node rect{rx:10px;ry:10px}
+    .cluster rect{rx:16px;ry:16px}
+    .node .label div{min-width:150px}
+    .node.decision .label div{min-width:0}
+    .cluster[data-look] rect{filter:none}
+    .nodeLabel{line-height:1.35}
+    .nodeLabel b{font-weight:600;font-size:15px;letter-spacing:-0.01em}
+    .nodeLabel span{font-size:12.5px;font-weight:400;color:#334155}
+    .cluster-label span.nodeLabel{display:inline-block;background:#FFFFFF;color:#0B2A3F;border:1.5px solid #0072B2;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+    .flowchart-link{stroke-width:1.75px}
+    .labelBkg{background:transparent!important}
+    span.edgeLabel{display:inline-block;background:#FFFFFF!important;color:#1E293B;border:1px solid #94A3B8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}
+    span.edgeLabel p{background:transparent!important}
+    .label-icon{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+    .icon-shape path[stroke-width="0"][fill="none"]{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:12px;stroke-linejoin:round}
+    .icon-shape p{background:transparent!important;color:#0F172A}
+    .ingest .label-icon{color:#0E8A7D}
+    .xform .label-icon{color:#7B4FB0}
+    .load .label-icon{color:#0072B2}
+    .bus .label-icon{color:#A8517F}
+    .store .label-icon{color:#00785A}
+    .ui .label-icon{color:#D9480F}
+    .ext .label-icon{color:#64748B}
+---
+flowchart TB
+  accTitle: L4 Detail -- macbash scan pipeline
+  accDescr: Every run loads and compiles the rules, scans lines and filters by severity. Without -w or -o it formats the findings. With either flag it applies fixes, checks the result with bash -n, and writes it.
+  subgraph stage_1["Stage 1"]
+    direction LR
+    load("<b>load rules</b><br/><span>builtin + optional custom</span>")
+    compile("<b>compile regexes</b><br/><span>one Regex per pattern</span>")
+    scan("<b>scan lines</b><br/><span>per file</span>")
+    filter("<b>filter by severity</b>")
+  end
+  subgraph stage_2["Stage 2"]
+    direction LR
+    mode{"<b>-w or -o?</b>"}
+    format("<b>format</b><br/><span>text or JSON</span>")
+    fix("<b>apply fixes</b>")
+    syntax("<b>validate bash syntax</b>")
+    write("<b>write output</b>")
+  end
+  load --> compile
+  compile --> scan
+  scan --> filter
+  mode -->|"no"| format
+  mode -->|"yes"| fix
+  fix --> syntax
+  syntax --> write
+  stage_1 --> stage_2
+  class mode decision
+  class load,compile,scan,filter,format,fix,syntax,write part
+  classDef ingest fill:#FFFFFF,stroke:#0E8A7D,stroke-width:3px,color:#0F172A
+  classDef xform fill:#FFFFFF,stroke:#7B4FB0,stroke-width:3px,color:#0F172A
+  classDef load fill:#FFFFFF,stroke:#0072B2,stroke-width:3px,color:#0F172A
+  classDef bus fill:#FFFFFF,stroke:#A8517F,stroke-width:3px,color:#0F172A
+  classDef store fill:#FFFFFF,stroke:#00785A,stroke-width:3px,color:#0F172A
+  classDef ui fill:#FFFFFF,stroke:#D9480F,stroke-width:3px,color:#0F172A
+  classDef ext fill:#F4F6F8,stroke:#94A3B8,stroke-width:1.5px,stroke-dasharray:5 4,color:#0F172A
+  classDef decision fill:#FFFFFF,stroke:#9A6700,stroke-width:3px,color:#0F172A
+  classDef error fill:#FFFFFF,stroke:#C2410C,stroke-width:3px,color:#0F172A
+  classDef control fill:#FFFFFF,stroke:#334155,stroke-width:3px,color:#0F172A
+  classDef part fill:#FFFFFF,stroke:#94A3B8,stroke-width:1.5px,color:#0F172A
+  style stage_1 fill:none,stroke:#0072B2,stroke-width:1.5px,stroke-dasharray:6 4
+  style stage_2 fill:none,stroke:#0072B2,stroke-width:1.5px,stroke-dasharray:6 4
 ```
+
+*Figure 2. L4 Detail -- macbash scan pipeline.* Up: L3 Components -- macbash.
 
 Rule loading merges by id, later wins: a `--config` rule with the same id as a
 built-in REPLACES it rather than adding a second rule. That is what makes

@@ -1,0 +1,22 @@
+title: L2 Services -- macbash release chain
+description: A publish push starts CI, whose completion starts Cross-build, whose completion starts Package. CI uploads the linux binaries, Cross-build the darwin and windows binaries, and Package the tarballs, packages and installers to R2, plus the Homebrew formula and Scoop manifest to their repos.
+objects:
+  actor: {label: User, class: ext, shape: stadium}
+  store: {label: Store, class: store, shape: cylinder}
+groups:
+  - {id: gh, label: GitHub Actions}
+nodes:
+  - {id: dev, label: hyperi-ci push --publish, object: actor}
+  - {id: ci, label: CI, subtitle: ci.yml, group: gh}
+  - {id: cross, label: Cross-build, subtitle: cross-build.yml, group: gh}
+  - {id: pkg, label: Package, subtitle: package.yml, group: gh}
+  - {id: r2, label: "R2: downloads.hyperi.io", object: store}
+  - {id: taps, label: homebrew-tap, subtitle: scoop-bucket, object: store}
+edges:
+  - {source: dev, target: ci}
+  - {source: ci, target: cross, label: workflow_run}
+  - {source: cross, target: pkg, label: workflow_run}
+  - {source: ci, target: r2, label: linux binaries}
+  - {source: cross, target: r2, label: darwin + windows binaries}
+  - {source: pkg, target: r2, label: "tarballs, deb, rpm, installers"}
+  - {source: pkg, target: taps, label: "formula, manifest"}

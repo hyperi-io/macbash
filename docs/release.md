@@ -21,30 +21,90 @@ Three workflows, each triggered by the previous one completing. There is no
 shared orchestrator -- `workflow_run` is the join.
 
 ```mermaid
+---
+config:
+  theme: base
+  look: neo
+  fontFamily: Inter, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif
+  flowchart:
+    curve: linear
+    nodeSpacing: 40
+    rankSpacing: 64
+    padding: 18
+    wrappingWidth: 280
+    htmlLabels: true
+  elk:
+    preset: modelOrder
+  themeVariables:
+    fontSize: 15px
+    lineColor: "#64748B"
+    primaryTextColor: "#0F172A"
+    nodeBorder: "#334155"
+    clusterBorder: "#0072B2"
+    edgeLabelBackground: "#FFFFFF"
+  themeCSS: >-
+    p{margin:0}
+    .node[data-look] rect,.node[data-look] path,.node[data-look] polygon,.node[data-look] .outer-path{filter:drop-shadow(0 1px 2px rgba(15,23,42,.10)) drop-shadow(0 6px 14px rgba(15,23,42,.10))}
+    .node rect{rx:10px;ry:10px}
+    .cluster rect{rx:16px;ry:16px}
+    .node .label div{min-width:150px}
+    .node.decision .label div{min-width:0}
+    .cluster[data-look] rect{filter:none}
+    .nodeLabel{line-height:1.35}
+    .nodeLabel b{font-weight:600;font-size:15px;letter-spacing:-0.01em}
+    .nodeLabel span{font-size:12.5px;font-weight:400;color:#334155}
+    .cluster-label span.nodeLabel{display:inline-block;background:#FFFFFF;color:#0B2A3F;border:1.5px solid #0072B2;border-radius:999px;padding:2px 12px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+    .flowchart-link{stroke-width:1.75px}
+    .labelBkg{background:transparent!important}
+    span.edgeLabel{display:inline-block;background:#FFFFFF!important;color:#1E293B;border:1px solid #94A3B8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}
+    span.edgeLabel p{background:transparent!important}
+    .label-icon{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+    .icon-shape path[stroke-width="0"][fill="none"]{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:12px;stroke-linejoin:round}
+    .icon-shape p{background:transparent!important;color:#0F172A}
+    .ingest .label-icon{color:#0E8A7D}
+    .xform .label-icon{color:#7B4FB0}
+    .load .label-icon{color:#0072B2}
+    .bus .label-icon{color:#A8517F}
+    .store .label-icon{color:#00785A}
+    .ui .label-icon{color:#D9480F}
+    .ext .label-icon{color:#64748B}
+---
 flowchart LR
-    dev(["hyperi-ci push --publish"]) --> ci
-
-    subgraph gh["GitHub Actions"]
-        ci["CI<br/>ci.yml"]
-        cross["Cross-build<br/>cross-build.yml"]
-        pkg["Package<br/>package.yml"]
-    end
-
-    r2[(R2: downloads.hyperi.io)]
-    taps[(homebrew-tap<br/>scoop-bucket)]
-
-    ci -->|workflow_run| cross
-    cross -->|workflow_run| pkg
-    ci -->|linux binaries| r2
-    cross -->|darwin + windows binaries| r2
-    pkg -->|tarballs, deb, rpm, installers| r2
-    pkg -->|formula, manifest| taps
-
-    classDef actor fill:#56B4E9,stroke:#0072B2,color:#000
-    classDef store fill:#F0E442,stroke:#E69F00,color:#000
-    class dev actor
-    class r2,taps store
+  accTitle: L2 Services -- macbash release chain
+  accDescr: A publish push starts CI, whose completion starts Cross-build, whose completion starts Package. CI uploads the linux binaries, Cross-build the darwin and windows binaries, and Package the tarballs, packages and installers to R2, plus the Homebrew formula and Scoop manifest to their repos.
+  dev(["<b>hyperi-ci push --publish</b>"])
+  r2[("<b>R2: downloads.hyperi.io</b>")]
+  taps[("<b>homebrew-tap</b><br/><span>scoop-bucket</span>")]
+  subgraph gh["GitHub Actions"]
+    ci("<b>CI</b><br/><span>ci.yml</span>")
+    cross("<b>Cross-build</b><br/><span>cross-build.yml</span>")
+    pkg("<b>Package</b><br/><span>package.yml</span>")
+  end
+  dev --> ci
+  ci -->|"workflow_run"| cross
+  cross -->|"workflow_run"| pkg
+  ci -->|"linux binaries"| r2
+  cross -->|"darwin + windows binaries"| r2
+  pkg -->|"tarballs, deb, rpm, installers"| r2
+  pkg -->|"formula, manifest"| taps
+  class r2,taps store
+  class dev ext
+  class ci,cross,pkg part
+  classDef ingest fill:#FFFFFF,stroke:#0E8A7D,stroke-width:3px,color:#0F172A
+  classDef xform fill:#FFFFFF,stroke:#7B4FB0,stroke-width:3px,color:#0F172A
+  classDef load fill:#FFFFFF,stroke:#0072B2,stroke-width:3px,color:#0F172A
+  classDef bus fill:#FFFFFF,stroke:#A8517F,stroke-width:3px,color:#0F172A
+  classDef store fill:#FFFFFF,stroke:#00785A,stroke-width:3px,color:#0F172A
+  classDef ui fill:#FFFFFF,stroke:#D9480F,stroke-width:3px,color:#0F172A
+  classDef ext fill:#F4F6F8,stroke:#94A3B8,stroke-width:1.5px,stroke-dasharray:5 4,color:#0F172A
+  classDef decision fill:#FFFFFF,stroke:#9A6700,stroke-width:3px,color:#0F172A
+  classDef error fill:#FFFFFF,stroke:#C2410C,stroke-width:3px,color:#0F172A
+  classDef control fill:#FFFFFF,stroke:#334155,stroke-width:3px,color:#0F172A
+  classDef part fill:#FFFFFF,stroke:#94A3B8,stroke-width:1.5px,color:#0F172A
+  style gh fill:none,stroke:#0072B2,stroke-width:1.5px,stroke-dasharray:6 4
 ```
+
+*Figure 1. L2 Services -- macbash release chain.* Up: top of macbash.
 
 ## What each stage does
 

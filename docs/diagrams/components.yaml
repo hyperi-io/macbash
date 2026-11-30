@@ -1,0 +1,31 @@
+title: L3 Components -- macbash
+description: The binary parses and validates arguments, then calls the library. The rules loader merges the built-in corpus with optional custom YAML. The scanner matches script lines, and the fixer and output formatters turn its findings into rewrites or reports.
+objects:
+  actor: {label: User, class: ext, shape: stadium}
+  store: {label: Store, class: store, shape: cylinder}
+groups:
+  - {id: binary, label: macbash binary}
+  - {id: lib, label: macbash library}
+nodes:
+  - {id: user, label: User / CI, object: actor}
+  - {id: scripts, label: Bash scripts, object: store}
+  - {id: custom, label: Custom rules YAML, object: store}
+  - {id: builtin, label: Built-in rule corpus, subtitle: embedded at compile time, object: store}
+  - {id: main, label: main.rs, subtitle: process entry, group: binary}
+  - {id: cli, label: cli.rs, subtitle: "parse, validate, dispatch", group: binary}
+  - {id: loader, label: "rules::loader", subtitle: parse + validate YAML, group: lib}
+  - {id: scanner, label: scanner.rs, subtitle: "compile regex, match lines", group: lib}
+  - {id: fixer, label: fixer.rs, subtitle: "apply fixes, guard syntax", group: lib}
+  - {id: output, label: output.rs, subtitle: text + JSON formatters, group: lib}
+edges:
+  - {source: user, target: main}
+  - {source: main, target: cli}
+  - {source: scripts, target: scanner}
+  - {source: custom, target: loader}
+  - {source: builtin, target: loader}
+  - {source: cli, target: loader}
+  - {source: loader, target: scanner}
+  - {source: cli, target: scanner}
+  - {source: scanner, target: fixer}
+  - {source: scanner, target: output}
+  - {source: fixer, target: output}
