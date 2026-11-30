@@ -3,6 +3,12 @@
 Rendered by CI and committed back at the end of a release -- do not edit by
 hand. Release notes also appear on the GitHub Releases page, one per tag.
 
+## [1.5.13](https://github.com/hyperi-io/macbash/compare/v1.5.12...v1.5.13) (2026-11-30)
+
+### Bug Fixes
+
+* stop -w and -o changing bytes they did not fix ([#20](https://github.com/hyperi-io/macbash/issues/20)) ([73c8aad](https://github.com/hyperi-io/macbash/commit/73c8aada396e14f9f348486ef62f066ff80630fd))
+
 ## [1.5.12](https://github.com/hyperi-io/macbash/compare/v1.5.11...v1.5.12) (2026-10-14)
 
 ### Bug Fixes
