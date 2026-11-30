@@ -1,0 +1,23 @@
+title: L4 Detail -- macbash scan pipeline
+description: Every run loads and compiles the rules, scans lines and filters by severity. Without -w or -o it formats the findings. With either flag it applies fixes, checks the result with bash -n, and writes it.
+objects:
+  gate: {label: Decision, class: decision, shape: diamond}
+nodes:
+  - {id: load, label: load rules, subtitle: builtin + optional custom}
+  - {id: compile, label: compile regexes, subtitle: one Regex per pattern}
+  - {id: scan, label: scan lines, subtitle: per file}
+  - {id: filter, label: filter by severity}
+  - {id: mode, label: "-w or -o?", object: gate}
+  - {id: format, label: format, subtitle: text or JSON}
+  - {id: fix, label: apply fixes}
+  - {id: syntax, label: validate bash syntax}
+  - {id: write, label: write output}
+edges:
+  - {source: load, target: compile}
+  - {source: compile, target: scan}
+  - {source: scan, target: filter}
+  - {source: filter, target: mode}
+  - {source: mode, target: format, label: "no"}
+  - {source: mode, target: fix, label: "yes"}
+  - {source: fix, target: syntax}
+  - {source: syntax, target: write}
