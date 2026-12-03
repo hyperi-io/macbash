@@ -11,6 +11,10 @@ Auto-fixes many issues in place.
 73 built-in rules covering GNU coreutils, bash 4+ features, and portability
 papercuts. Custom rules via YAML.
 
+![macbash catching Linux-only Bash in a script, writing a portable copy, then checking a house rule](https://hyperi.io/wp-content/uploads/capture/macbash.151d7ff7.gif)
+
+More at <https://hyperi.io/open-source/macbash/>.
+
 ## Install
 
 ```bash
