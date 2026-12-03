@@ -145,11 +145,24 @@ impl Fixer {
                     fixed: new_line.clone(),
                 });
                 current = new_line;
-            } else {
+            } else if self.still_reported(&rule, &current) {
                 unfixed += 1;
             }
         }
         (current, applied, unfixed)
+    }
+
+    /// Whether a re-scan would still report `rule` on `line`, which an earlier
+    /// fix to the same span can have cleared.
+    fn still_reported(&mut self, rule: &Rule, line: &str) -> bool {
+        let Some(re) = self.compiled_for(rule) else {
+            return true;
+        };
+        if !re.is_match(line) {
+            return false;
+        }
+        rule.negative_pattern.is_empty()
+            || !Regex::new(&rule.negative_pattern).is_ok_and(|neg| neg.is_match(line))
     }
 
     fn compiled_for(&mut self, rule: &Rule) -> Option<&Regex> {
@@ -364,6 +377,26 @@ mod tests {
         let out = run_fix("grep -P '(?=foo)bar' f\n");
         assert!(out.content.contains("grep -P"), "got: {:?}", out.content);
         assert!(out.unfixed_count >= 1);
+    }
+
+    /// The unfixable count is what a re-scan of the fixed text still reports,
+    /// including two rules on one span that a single rewrite clears.
+    #[test]
+    fn unfixed_count_matches_a_rescan_of_the_fixed_text() {
+        let rs = load_builtin().unwrap();
+        let s = Scanner::new(&rs).unwrap();
+        for (input, fixed, unfixed) in [
+            ("grep -oP '\\d+' f\n", 1, 0),
+            ("grep -Po '\\w+' f\n", 1, 0),
+            ("grep -oP '(?=a)b' f\n", 0, 2),
+            ("find . | xargs -r rm\n", 0, 1),
+        ] {
+            let out = run_fix(input);
+            let rescan = s.scan_text(&out.content, "t.sh");
+            assert_eq!(out.fixed_count, fixed, "fixed, input {input:?}");
+            assert_eq!(out.unfixed_count, unfixed, "unfixed, input {input:?}");
+            assert_eq!(rescan.len(), unfixed, "re-scan, input {input:?}");
+        }
     }
 
     #[test]

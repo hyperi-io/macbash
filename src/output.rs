@@ -82,9 +82,14 @@ impl<'a, W: Write> Formatter<'a, W> {
                         _ => false,
                     };
                     let label = if can { "Fix" } else { "Suggest" };
+                    // A replace template holds capture references, so show the line it produces.
+                    let hint = match (r.fix_type, &m.fixed_str) {
+                        (FixType::Replace, Some(fixed)) => fixed.as_str(),
+                        _ => r.fix_template.as_str(),
+                    };
                     write!(self.w, "    ")?;
                     self.write_styled(gray(), "└─ ")?;
-                    writeln!(self.w, "{label}: {}", r.fix_template)?;
+                    writeln!(self.w, "{label}: {hint}")?;
                     if !can && !r.why_unfixable.is_empty() {
                         write!(self.w, "    ")?;
                         self.write_styled(gray(), "   ")?;
@@ -303,6 +308,33 @@ mod tests {
         let n = v["total_issues"].as_u64().unwrap() as usize;
         assert_eq!(n, v["matches"].as_array().unwrap().len());
         assert!(n >= 2);
+    }
+
+    /// A replace rule's hint is the line its rewrite produces, which for the
+    /// rule's own bad example is its good example, never the raw template.
+    #[test]
+    fn text_fix_hint_shows_the_rewritten_line() {
+        let rs = load_builtin().unwrap();
+        let s = Scanner::new(&rs).unwrap();
+        let mut checked = 0_usize;
+        for rule in rs.rules.iter().filter(|r| r.fix_type == FixType::Replace) {
+            let script = crate::testutil::synthesise_script(rule, &rule.examples.bad);
+            let ms: Vec<MatchHit> = s
+                .scan_text(&script, "t.sh")
+                .into_iter()
+                .filter(|m| m.rule_id == rule.id)
+                .collect();
+            let mut buf = Vec::new();
+            Formatter::new(&mut buf, false, &rs).text(&ms).unwrap();
+            let out = String::from_utf8(buf).unwrap();
+            assert!(
+                out.contains(&format!("Fix: {}\n", rule.examples.good)),
+                "rule {}: no rewritten hint in:\n{out}",
+                rule.id
+            );
+            checked += 1;
+        }
+        assert!(checked >= 7, "only {checked} replace rules were checked");
     }
 
     #[test]
