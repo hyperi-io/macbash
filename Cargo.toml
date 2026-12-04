@@ -6,7 +6,6 @@ rust-version = "1.94"
 description = "Check and fix bash scripts so they work on macOS"
 license = "Apache-2.0"
 repository = "https://github.com/hyperi-io/macbash"
-homepage = "https://github.com/hyperi-io/macbash"
 readme = "README.md"
 keywords = ["bash", "macos", "lint", "shell", "portability"]
 categories = ["command-line-utilities", "development-tools"]
