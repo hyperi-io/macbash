@@ -48,7 +48,7 @@ jobs:
     # and CI also runs on fork pull requests. Only a successful CI run on main in
     # this repository, from a push or a maintainer's dispatch, may start a build.
     name: Resolve tag to build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     if: >-
       ${{ github.event_name == 'workflow_dispatch'
           || github.event_name == 'push'
@@ -115,18 +115,18 @@ jobs:
       matrix:
         include:
           # darwin-amd64 cross-compiled from arm64 - macos-13 (intel) runners
-          # are heavily queued/deprecating; macos-latest is arm64 by default and
+          # are heavily queued/deprecating; the map's macOS runner is arm64 and
           # Apple's toolchain natively cross-compiles to x86_64 via the SDK.
           - target: x86_64-apple-darwin
-            runner: macos-latest
+            runner: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['macos-arm64'].small }}
             os_arch: darwin-amd64
             zigbuild: false
           - target: aarch64-apple-darwin
-            runner: macos-latest
+            runner: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['macos-arm64'].small }}
             os_arch: darwin-arm64
             zigbuild: false
           - target: x86_64-pc-windows-gnu
-            runner: ubuntu-latest
+            runner: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
             os_arch: windows-amd64
             zigbuild: true
             ext: ".exe"
