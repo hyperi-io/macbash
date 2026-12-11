@@ -51,7 +51,7 @@ jobs:
     # Same gate as cross-build.yml. A Cross-build whose own gate refused a fork's
     # CI run concludes "skipped", never "success", so it cannot start this one.
     name: Resolve tag to package
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     if: >-
       ${{ github.event_name == 'workflow_dispatch'
           || (github.event.workflow_run.conclusion == 'success'
@@ -93,7 +93,7 @@ jobs:
   linux-tarball:
     name: Linux ${{ matrix.arch }} tarball + sha
     needs: resolve-tag
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     # The resolved tag comes from `git tag --list` and git permits backticks
     # and $() in a ref name, so it is untrusted input. Bind it once here and
     # read "$TAG" in the shell -- never interpolate it into a run: body.
@@ -174,7 +174,7 @@ jobs:
 
   deb-rpm:
     name: nfpm deb + rpm (${{ matrix.arch }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     needs: [resolve-tag, linux-tarball]
     env:
       TAG: ${{ needs.resolve-tag.outputs.tag }}
@@ -258,7 +258,7 @@ jobs:
 
   manifests:
     name: Render homebrew + scoop manifests + static install scripts
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     needs: [resolve-tag, linux-tarball]
     env:
       TAG: ${{ needs.resolve-tag.outputs.tag }}
@@ -330,7 +330,7 @@ jobs:
 
   publish-tap-bucket:
     name: Push formula + scoop manifest to tap / bucket repos
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.HYPERCI_RUNNERS || '{}')[(github.event.pull_request.head.repo.fork || github.event.repository.visibility == 'public') && 'public' || 'private']['linux-x64'].small }}
     needs: [resolve-tag, manifests]
     env:
       PROJECT: macbash
