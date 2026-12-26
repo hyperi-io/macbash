@@ -5,8 +5,13 @@
 if command -v hyperi-ci >/dev/null 2>&1; then
     hyperi-ci check-commit "$1"
 elif command -v uvx >/dev/null 2>&1; then
-    uvx hyperi-ci check-commit "$1"
+    cli=(uvx --python 3.15 --exclude-newer P7D --exclude-newer-package hyperi-ci=P0D --exclude-newer-package scalo=P0D --exclude-newer-package grippo=P0D hyperi-ci)
+    if ! "${cli[@]}" --version >/dev/null; then
+        echo "Warning: could not fetch hyperi-ci, so this commit message was not checked. CI checks it." >&2
+        exit 0
+    fi
+    "${cli[@]}" check-commit "$1"
 else
-    echo "Warning: hyperi-ci not found — skipping commit validation" >&2
+    echo "Warning: hyperi-ci not found -- skipping commit validation" >&2
     exit 0
 fi
