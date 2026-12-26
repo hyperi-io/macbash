@@ -1,8 +1,8 @@
 # macbash
 
 [![CI](https://github.com/hyperi-io/macbash/actions/workflows/ci.yml/badge.svg)](https://github.com/hyperi-io/macbash/actions/workflows/ci.yml)
+[![Licence](https://img.shields.io/github/license/hyperi-io/macbash)](https://github.com/hyperi-io/macbash/blob/main/LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024_edition-CE422B?logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 Check and fix bash scripts so they work on macOS.
 Detects GNU/Linux-specific bash constructs that won't work on macOS (BSD).
