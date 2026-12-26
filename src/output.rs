@@ -71,7 +71,7 @@ impl<'a, W: Write> Formatter<'a, W> {
                 }
                 write!(self.w, "    ")?;
                 self.write_styled(gray(), "│ ")?;
-                let highlighted = self.highlight(&m.content, &m.matched_str);
+                let highlighted = self.highlight(&m.content, &m.matched_str, m.column);
                 writeln!(self.w, "{highlighted}")?;
                 if let Some(r) = rule
                     && !r.fix_template.is_empty()
@@ -199,11 +199,19 @@ impl<'a, W: Write> Formatter<'a, W> {
         }
     }
 
-    fn highlight(&self, content: &str, matched: &str) -> String {
+    fn highlight(&self, content: &str, matched: &str, column: usize) -> String {
         if !self.use_colour || matched.is_empty() {
             return content.to_string();
         }
-        content.replacen(matched, &self.render(red(), matched), 1)
+        // Scanner columns are one-based byte offsets. Identical text can
+        // occur earlier in the line without matching the rule.
+        let Some((before, rest)) = content.split_at_checked(column.saturating_sub(1)) else {
+            return content.to_string();
+        };
+        let Some(after) = rest.strip_prefix(matched) else {
+            return content.to_string();
+        };
+        format!("{before}{}{after}", self.render(red(), matched))
     }
 }
 
@@ -258,6 +266,20 @@ mod tests {
     use super::*;
     use crate::rules::load_builtin;
     use crate::scanner::Scanner;
+
+    #[test]
+    fn highlight_uses_the_reported_column_for_repeated_text() {
+        let rs = load_builtin().unwrap();
+        let mut buf = Vec::new();
+        let fmt = Formatter::new(&mut buf, true, &rs);
+        let prefix = "é-tool || ";
+        let line = format!("{prefix}tool arg");
+        let highlighted = fmt.highlight(&line, "tool", prefix.len() + 1);
+        assert_eq!(
+            highlighted,
+            format!("{prefix}{} arg", fmt.render(red(), "tool"))
+        );
+    }
 
     #[test]
     fn text_no_issues_says_so() {
