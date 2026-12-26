@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use regex::Regex;
 use rust_embed::RustEmbed;
@@ -47,6 +48,17 @@ pub enum LoadError {
     MissingEmbedded(String),
 }
 
+// Only the original built-in patterns can opt into reporting a submatch.
+// A custom rule may reuse an id or capture name for its own purposes.
+static HIT_PATTERNS: OnceLock<HashMap<String, String>> = OnceLock::new();
+
+pub(crate) fn uses_hit_capture(rule: &Rule) -> bool {
+    HIT_PATTERNS
+        .get()
+        .and_then(|patterns| patterns.get(&rule.id))
+        == Some(&rule.pattern)
+}
+
 /// Load all embedded builtin rule packs, concatenated into one RuleSet.
 pub fn load_builtin() -> Result<RuleSet, LoadError> {
     let mut combined = RuleSet {
@@ -61,6 +73,14 @@ pub fn load_builtin() -> Result<RuleSet, LoadError> {
         let mut rs = parse_ruleset(&bytes.data, &name)?;
         combined.rules.append(&mut rs.rules);
     }
+    HIT_PATTERNS.get_or_init(|| {
+        combined
+            .rules
+            .iter()
+            .filter(|r| r.pattern.contains("(?P<macbash_hit>"))
+            .map(|r| (r.id.clone(), r.pattern.clone()))
+            .collect()
+    });
     Ok(combined)
 }
 

@@ -233,8 +233,8 @@ rules:
       date -d is GNU-only for parsing date strings.
       BSD date uses -j -f for date parsing.
     severity: error
-    pattern: '\bdate\s+-d\s+'
-    negative_pattern: 'date\s+-d\s+@'
+    # Exclude epochs per match so another date on the same line still counts.
+    pattern: '(?:^|\$\{(?:!?[a-zA-Z_]\w*(?:\[[^\]]+\])?|\d+|[@*#?$!-]):?[-+=?]|[\s/;|&()`"''\\])(?P<macbash_hit>date\s+(?:-u\s+)?-d\s+)(?:[^\s@]|$)'
     fix_type: suggest
     fix_template: "date -j -f FORMAT STRING"
     why_unfixable: "BSD date uses different syntax: date -j -f '%Y-%m-%d' '2024-01-01'. Relative dates like 'yesterday' or '+3 days' need: date -v-1d or date -v+3d on BSD"
@@ -251,7 +251,24 @@ rules:
         - 'date -d "last week" +%Y-%m-%d'
         - 'date -d "+3 days"'
         - '  date -d "now"'
+        - 'ts=$(date -u -d "$when" +%s)'
+        - 'date -u -d @0 && date -d now'
+        - 'date -d @0 && date -u -d now'
+        - 'ssh "$host" "date -u -d now"'
+        - 'my-date -u -d now || /bin/date -u -d now'
+        - 'bash -c "${CMD:-date -d now}"'
+        - 'bash -c "${CMD:-date -u -d now}"'
+        - 'bash -c "${CMD:+date -d now}"'
+        - 'bash -c "${CMD[0]:-date -d now}"'
+        - 'bash -c "${CMD=date -u -d now}"'
       should_not_match:
+        - 'my+date -u -d now'
+        - '$date -u -d now'
+        - 'x:date -u -d now'
+        - 'my-date -u -d now'
+        - 'date -u -d @0'
+        - 'date -u -r 0'
+        - 'gdate -u -d now'
         - "date -d @1609459200"
         - "date +%Y-%m-%d"
         - "date -u"
@@ -263,7 +280,7 @@ rules:
     description: |
       date -d @EPOCH is GNU-only. BSD date uses -r EPOCH.
     severity: error
-    pattern: '\bdate\s+-d\s+@'
+    pattern: '(?:^|\$\{(?:!?[a-zA-Z_]\w*(?:\[[^\]]+\])?|\d+|[@*#?$!-]):?[-+=?]|[\s/;|&()`"''\\])(?P<macbash_hit>date\s+(?:-u\s+)?-d\s+@)'
     # NOT auto-fixed. GNU date's -r is --reference=FILE, not an epoch, so
     # rewriting to 'date -r EPOCH' turns a working Linux script into a
     # macOS-only one -- verified: `gdate -r 1609459200` exits 1 with
@@ -282,7 +299,13 @@ rules:
         - 'date -d @"$epoch"'
         - "date -d @0"
         - '  date -d @${ts}'
+        - 'date -u -d @0'
+        - 'bash -c "${CMD:-date -u -d @0}"'
+        - 'bash -c "${CMD-date -d @0}"'
       should_not_match:
+        - 'my+date -u -d @0'
+        - 'my-date -u -d @0'
+        - 'date -u -d now'
         - "date -r 1609459200"
         - "date -d 'yesterday'"
         - "date -d '2024-01-01'"
@@ -835,7 +858,7 @@ rules:
       GNU date -d supports relative date strings like 'yesterday', '2 days ago'.
       BSD date (macOS) uses -v for relative dates. Use -v-1d for yesterday, etc.
     severity: error
-    pattern: '\bdate\s+-d\s'
+    pattern: '(?:^|\$\{(?:!?[a-zA-Z_]\w*(?:\[[^\]]+\])?|\d+|[@*#?$!-]):?[-+=?]|[\s/;|&()`"''\\])(?P<macbash_hit>date\s+(?:-u\s+)?-d\s)'
     fix_type: suggest
     fix_template: "date -v-1d (BSD) or use conditional: if date -d works, else date -v"
     examples:
@@ -848,7 +871,15 @@ rules:
         - "date -d '2 days ago'"
         - "date -d @1234567890"
         - "  date -d 'next monday'"
+        - 'date -u -d "3 days ago"'
+        - 'bash -c "${CMD:-date -d now}"'
+        - 'bash -c "${CMD:+date -d now}"'
+        - 'bash -c "${CMD[0]:-date -d now}"'
       should_not_match:
+        - 'my+date -u -d now'
+        - '$date -u -d now'
+        - 'my-date -u -d now'
+        - 'date -u -v-1d'
         - "date +%Y-%m-%d"
         - "date -v-1d +%Y-%m-%d"
         - "date -u +%s"
@@ -863,7 +894,7 @@ rules:
       - BSD: date -r EPOCH
       Use the appropriate flag for each platform.
     severity: info
-    pattern: '\bdate\s+-d\s+@'
+    pattern: '(?:^|\$\{(?:!?[a-zA-Z_]\w*(?:\[[^\]]+\])?|\d+|[@*#?$!-]):?[-+=?]|[\s/;|&()`"''\\])(?P<macbash_hit>date\s+(?:-u\s+)?-d\s+@)'
     fix_type: suggest
     fix_template: "date -r EPOCH (BSD) or date -d @EPOCH (GNU)"
     examples:
@@ -875,7 +906,13 @@ rules:
         - "date -d @1234567890"
         - "date -d @$timestamp"
         - "  date -d @0"
+        - 'date -u -d @$ts'
+        - 'bash -c "${CMD:-date -u -d @0}"'
+        - 'bash -c "${CMD-date -d @0}"'
       should_not_match:
+        - 'my+date -u -d @0'
+        - 'my-date -u -d @0'
+        - 'date -u -d now'
         - "date -r 1234567890"
         - "date +%s"
         - "date -d 'yesterday'"

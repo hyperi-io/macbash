@@ -37,6 +37,7 @@ struct CompiledRule {
     rule_id: String,
     rule_pattern_starts_caret_hash: bool,
     pattern: Regex,
+    hit_group: Option<usize>,
     negative: Option<Regex>,
     shebang: Option<Regex>,
     fix_type: FixType,
@@ -76,7 +77,16 @@ impl Scanner {
                     })?,
                 )
             };
+            let hit_group =
+                if r.fix_type == FixType::Suggest && crate::rules::loader::uses_hit_capture(r) {
+                    pattern
+                        .capture_names()
+                        .position(|name| name == Some("macbash_hit"))
+                } else {
+                    None
+                };
             compiled.push(CompiledRule {
+                hit_group,
                 rule_id: r.id.clone(),
                 rule_pattern_starts_caret_hash: r.pattern.starts_with("^#"),
                 pattern,
@@ -153,7 +163,14 @@ impl Scanner {
                 if trimmed.starts_with('#') && !cr.rule_pattern_starts_caret_hash {
                     continue;
                 }
-                let Some(m) = cr.pattern.find(line) else {
+                let found = match cr.hit_group {
+                    Some(i) => cr
+                        .pattern
+                        .captures(line)
+                        .and_then(|c| c.get(i).or_else(|| c.get(0))),
+                    None => cr.pattern.find(line),
+                };
+                let Some(m) = found else {
                     continue;
                 };
                 if let Some(neg) = &cr.negative
@@ -592,6 +609,21 @@ mod tests {
         let matches = s.scan_text("   sed -i 's/a/b/' f\n", "t.sh");
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].column, 4);
+
+        let mut rs = load_builtin().unwrap();
+        let s = Scanner::new(&rs).unwrap();
+        let hits = s.scan_text("my-date -u -d now || /bin/date -u -d now", "t.sh");
+        let hit = hits.iter().find(|h| h.rule_id == "date-d-option").unwrap();
+        assert_eq!(hit.column, 27);
+        assert_eq!(hit.matched_str, "date -u -d ");
+
+        // A custom override with the same id and capture name keeps the full span.
+        rs.rules.retain(|r| r.id == "date-d-option");
+        rs.rules[0].pattern = r"prefix-(?P<macbash_hit>tool)".to_string();
+        let s = Scanner::new(&rs).unwrap();
+        let hits = s.scan_text("prefix-tool", "t.sh");
+        assert_eq!(hits[0].column, 1);
+        assert_eq!(hits[0].matched_str, "prefix-tool");
     }
 
     #[test]
