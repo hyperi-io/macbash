@@ -313,7 +313,7 @@ rules:
       stat -c FORMAT is GNU-only. BSD stat uses -f FORMAT.
       Note: format specifiers also differ between GNU and BSD.
     severity: error
-    pattern: '\bstat\s+-c\s'
+    pattern: '(?:^|\$\{(?:!?[a-zA-Z_]\w*(?:\[[^\]]+\])?|\d+|[@*#?$!-]):?[-+=?]|[\s/;|&()`"''\\])(?P<macbash_hit>stat\s+-c[\s%])'
     fix_type: suggest
     fix_template: "stat -f FORMAT (BSD)"
     why_unfixable: "BSD stat uses -f instead of -c, with DIFFERENT format specifiers: GNU %s (size) -> BSD %z, GNU %Y (mtime epoch) -> BSD %m, GNU %U (owner) -> BSD %Su, GNU %G (group) -> BSD %Sg, GNU %a (perms octal) -> BSD %Lp"
@@ -327,7 +327,23 @@ rules:
         - "stat -c %Y file"
         - '  stat -c "%a" file'
         - 'SIZE=$(stat -c %s file)'
+        - 'size=$(stat -c%s "$file")'
+        - 'stat -c%y file'
+        - 'ssh "$host" "stat -c %s file"'
+        - 'my-stat -c%s f || /bin/stat -c%s f'
+        - 'bash -c "${CMD:-stat -c %s f}"'
+        - 'bash -c "${CMD:-stat -c%s f}"'
+        - 'bash -c "${CMD:=stat -c %s f}"'
+        - 'bash -c "${CMD[0]:-stat -c %s f}"'
+        - 'bash -c "${CMD+stat -c%s f}"'
       should_not_match:
+        - 'my+stat -c%s f'
+        - '$stat -c%s f'
+        - 'x:stat -c%s f'
+        - 'my-stat -c%s f'
+        - 'stat -f%z file'
+        - 'gstat -c%s file'
+        - 'stat -c'
         - "stat -f '%z' file.txt"
         - "stat file.txt"
         - "stat -L file.txt"
